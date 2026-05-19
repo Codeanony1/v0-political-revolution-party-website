@@ -1,26 +1,9 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { requireAuth } from '@/lib/supabase/server'
 import { AdminShell } from '@/components/admin/admin-shell'
 import { AgendaForm } from '@/components/admin/agenda-form'
 
 export default async function NewAgendaPage() {
-  const supabase = await createClient()
-  
-  const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    redirect('/admin/login')
-  }
-
-  const { data: adminData } = await supabase
-    .from('admins')
-    .select('id')
-    .eq('user_id', user.id)
-    .single()
-
-  if (!adminData) {
-    redirect('/admin/login')
-  }
+  const { supabase } = await requireAuth()
 
   // Get the next display order
   const { data: lastAgenda } = await supabase

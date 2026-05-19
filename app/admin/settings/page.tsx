@@ -1,26 +1,9 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { requireAuth } from '@/lib/supabase/server'
 import { AdminShell } from '@/components/admin/admin-shell'
 import { SettingsManager } from '@/components/admin/settings-manager'
 
 export default async function SettingsPage() {
-  const supabase = await createClient()
-  
-  const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    redirect('/admin/login')
-  }
-
-  const { data: adminData } = await supabase
-    .from('admins')
-    .select('id')
-    .eq('user_id', user.id)
-    .single()
-
-  if (!adminData) {
-    redirect('/admin/login')
-  }
+  const { supabase } = await requireAuth()
 
   const { data: memberCountSetting } = await supabase
     .from('site_settings')

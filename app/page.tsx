@@ -13,18 +13,24 @@ export const revalidate = 60 // Revalidate every 60 seconds
 export default async function HomePage() {
   const supabase = await createClient()
   
-  const { data: agendas } = await supabase
-    .from('agendas')
-    .select('*')
-    .eq('is_published', true)
-    .order('display_order', { ascending: true })
+  let agendas: Agenda[] = []
+  
+  if (supabase) {
+    const { data } = await supabase
+      .from('agendas')
+      .select('*')
+      .eq('is_published', true)
+      .order('display_order', { ascending: true })
+    
+    agendas = (data as Agenda[]) || []
+  }
 
   return (
     <main className="min-h-screen">
       <Header />
       <HeroSection />
       <AboutSection />
-      <AgendaSection agendas={(agendas as Agenda[]) || []} />
+      <AgendaSection agendas={agendas} />
       <AddAgendaSection />
       <JoinSection />
       <ContactSection />
