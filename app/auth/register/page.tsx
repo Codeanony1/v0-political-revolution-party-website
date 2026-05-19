@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { toast } from 'sonner'
+import { createClient } from '@/lib/supabase/client'
 
 export default function AdminRegisterPage() {
   const router = useRouter()
@@ -56,26 +57,41 @@ export default function AdminRegisterPage() {
     setIsLoading(true)
 
     try {
-      // Call the API endpoint to create admin
-      const response = await fetch('/api/admin/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password,
-        }),
+      const supabase = createClient()
+      
+      // Sign up with Supabase Auth
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: formData.email,
+        password: formData.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
       })
 
-      const data = await response.json()
+      if (authError) throw authError
+      if (!authData.user) throw new Error('Registration failed. Please try again.')
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Registration failed')
+      // Check if main admin
+      const isMainAdmin = formData.email === 'partyprp@zohomail.in'
+
+      // Update admin record with the real user_id (or create if not exists)
+      const { error: adminError } = await supabase
+        .from('admins')
+        .upsert({
+          user_id: authData.user.id,
+          email: formData.email,
+          status: isMainAdmin ? 'approved' : 'pending',
+          approved_at: isMainAdmin ? new Date().toISOString() : null,
+          requested_at: new Date().toISOString(),
+        }, { onConflict: 'email' })
+
+      if (adminError) {
+        await supabase.auth.signOut()
+        throw adminError
       }
 
-      console.log('[v0] Admin created successfully:', data)
-
       // Show success and redirect
-      if (data.isMainAdmin) {
+      if (isMainAdmin) {
         toast.success('Main Admin Account Created!', {
           description: 'You can now login with your credentials.',
         })
@@ -92,16 +108,11 @@ export default function AdminRegisterPage() {
       // Handle specific errors
       let displayMessage = errorMessage
       if (errorMessage.toLowerCase().includes('rate limit')) {
-        displayMessage = 'Too many registration attempts. Please wait a few minutes and try again.'
-      } else if (errorMessage.toLowerCase().includes('already')) {
-        displayMessage = 'This email is already registered.'
-      } else if (errorMessage.toLowerCase().includes('invalid')) {
-        displayMessage = 'Please check your email format.'
-      } else if (errorMessage.toLowerCase().includes('password')) {
-        displayMessage = 'Password must be at least 6 characters.'
+        displayMessage = 'Too many attempts. Please wait a few minutes.'
+      } else if (errorMessage.toLowerCase().includes('already registered')) {
+        displayMessage = 'This email is already registered. Try logging in.'
       }
       
-      console.log('[v0] Registration error:', errorMessage)
       toast.error('Registration failed', {
         description: displayMessage,
       })
