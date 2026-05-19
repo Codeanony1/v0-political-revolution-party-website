@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Loader2, UserPlus } from 'lucide-react'
@@ -20,8 +20,25 @@ export default function AdminRegisterPage() {
     confirmPassword: '',
   })
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleRegister = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Early validation
+    if (!formData.email || !formData.password) {
+      toast.error('Missing fields', {
+        description: 'Please enter all required fields.',
+      })
+      return
+    }
+    
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(formData.email)) {
+      toast.error('Invalid email', {
+        description: 'Please enter a valid email address.',
+      })
+      return
+    }
     
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match', {
@@ -47,57 +64,62 @@ export default function AdminRegisterPage() {
         email: formData.email,
         password: formData.password,
         options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
-            `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       })
 
-      if (authError) {
-        throw authError
-      }
+      if (authError) throw authError
+      if (!authData.user) throw new Error('Registration failed. Please try again.')
 
-      if (!authData.user) {
-        throw new Error('Registration failed. Please try again.')
-      }
-
-      // Add to admins table with approval status
+      // Check if main admin
       const isMainAdmin = formData.email === 'partyprp@zohomail.in'
+
+      // Update admin record with the real user_id (or create if not exists)
       const { error: adminError } = await supabase
         .from('admins')
-        .insert([{
+        .upsert({
           user_id: authData.user.id,
           email: formData.email,
           status: isMainAdmin ? 'approved' : 'pending',
           approved_at: isMainAdmin ? new Date().toISOString() : null,
           requested_at: new Date().toISOString(),
-        }])
+        }, { onConflict: 'email' })
 
       if (adminError) {
-        // If admin insert fails, clean up by signing out
         await supabase.auth.signOut()
         throw adminError
       }
 
+      // Show success and redirect
       if (isMainAdmin) {
         toast.success('Main Admin Account Created!', {
-          description: 'Please check your email to verify your account, then login to the dashboard.',
+          description: 'You can now login with your credentials.',
         })
-        router.push('/admin/login')
+        router.replace('/auth/login')
       } else {
         toast.success('Registration Submitted for Approval', {
           description: 'Your admin account is pending approval from the main administrator.',
         })
-        router.push('/admin/pending')
+        router.replace('/auth/pending')
       }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed. Please try again.'
+      
+      // Handle specific errors
+      let displayMessage = errorMessage
+      if (errorMessage.toLowerCase().includes('rate limit')) {
+        displayMessage = 'Too many attempts. Please wait a few minutes.'
+      } else if (errorMessage.toLowerCase().includes('already registered')) {
+        displayMessage = 'This email is already registered. Try logging in.'
+      }
+      
       toast.error('Registration failed', {
-        description: errorMessage,
+        description: displayMessage,
       })
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [formData, router])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
@@ -173,7 +195,7 @@ export default function AdminRegisterPage() {
         <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
           <p>
             Already have an admin account?{' '}
-            <Link href="/admin/login" className="text-prp-navy hover:underline font-medium">
+            <Link href="/auth/login" className="text-prp-navy hover:underline font-medium">
               Sign in here
             </Link>
           </p>
