@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Loader2, UserPlus } from 'lucide-react'
@@ -20,8 +20,16 @@ export default function AdminRegisterPage() {
     confirmPassword: '',
   })
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleRegister = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Early validation
+    if (!formData.email || !formData.password) {
+      toast.error('Missing fields', {
+        description: 'Please enter all required fields.',
+      })
+      return
+    }
     
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match', {
@@ -59,7 +67,7 @@ export default function AdminRegisterPage() {
         throw new Error('Registration failed. Please try again.')
       }
 
-      // Add to admins table with approval status
+      // Add to admins table with approval status (no delay needed)
       const isMainAdmin = formData.email === 'partyprp@zohomail.in'
       const { error: adminError } = await supabase
         .from('admins')
@@ -81,12 +89,13 @@ export default function AdminRegisterPage() {
         toast.success('Main Admin Account Created!', {
           description: 'Please check your email to verify your account, then login to the dashboard.',
         })
-        router.push('/admin/login')
+        // Use a timeout to ensure the toast is visible before redirect
+        setTimeout(() => router.push('/admin/login'), 500)
       } else {
         toast.success('Registration Submitted for Approval', {
           description: 'Your admin account is pending approval from the main administrator.',
         })
-        router.push('/admin/pending')
+        setTimeout(() => router.push('/admin/pending'), 500)
       }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed. Please try again.'
@@ -96,7 +105,7 @@ export default function AdminRegisterPage() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [formData, router])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">

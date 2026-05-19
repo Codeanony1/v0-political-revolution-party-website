@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Loader2, Lock } from 'lucide-react'
@@ -17,33 +17,48 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Early validation
+    if (!email || !password) {
+      toast.error('Missing fields', {
+        description: 'Please enter both email and password.',
+      })
+      return
+    }
+
     setIsLoading(true)
 
     try {
       const supabase = createClient()
       
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
+      // Parallel check: Fetch auth and admin status simultaneously
+      const [authResponse, adminResponse] = await Promise.all([
+        supabase.auth.signInWithPassword({
+          email,
+          password,
+        }),
+        supabase
+          .from('admins')
+          .select('id, status, email, user_id')
+          .eq('email', email)
+          .single()
+          .then(result => result)
+          .catch(err => ({ data: null, error: err }))
+      ])
+
+      const { data: authData, error: authError } = authResponse
+      const { data: adminData, error: adminError } = adminResponse
 
       if (authError) throw authError
-
-      // Check if user is an admin and their approval status
-      const { data: adminData, error: adminError } = await supabase
-        .from('admins')
-        .select('id, status, email')
-        .eq('user_id', authData.user.id)
-        .single()
-
       if (adminError || !adminData) {
-        await supabase.auth.signOut()
+        if (authData?.user) {
+          await supabase.auth.signOut()
+        }
         toast.error('Access denied', {
           description: 'You are not authorized to access the admin dashboard.',
         })
-        setIsLoading(false)
         return
       }
 
@@ -53,7 +68,6 @@ export default function AdminLoginPage() {
         toast.error('Account pending approval', {
           description: 'Your admin account is awaiting approval from the main administrator.',
         })
-        setIsLoading(false)
         return
       }
 
@@ -62,7 +76,6 @@ export default function AdminLoginPage() {
         toast.error('Account rejected', {
           description: 'Your admin account registration was rejected.',
         })
-        setIsLoading(false)
         return
       }
 
@@ -80,7 +93,7 @@ export default function AdminLoginPage() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [email, password, router])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
