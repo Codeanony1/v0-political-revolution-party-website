@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { UserPlus, Loader2, CheckCircle } from 'lucide-react'
+import { UserPlus, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { MemberIdentityCard } from '@/components/member-identity-card'
+import type { Member } from '@/lib/types'
 
 const indianStates = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -24,7 +26,7 @@ const indianStates = [
 
 export function JoinSection() {
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isSuccess, setIsSuccess] = useState(false)
+  const [registeredMember, setRegisteredMember] = useState<Member | null>(null)
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
@@ -46,6 +48,7 @@ export function JoinSection() {
         .from('members')
         .insert([formData])
         .select()
+        .single()
 
       if (memberError) {
         if (memberError.code === '23505') {
@@ -83,7 +86,7 @@ export function JoinSection() {
           .eq('key', 'member_count')
       }
 
-      setIsSuccess(true)
+      setRegisteredMember(insertedData)
       toast.success('Welcome to PRP!', {
         description: 'You have successfully joined the Political Revolution Party.',
       })
@@ -96,7 +99,7 @@ export function JoinSection() {
     }
   }
 
-  if (isSuccess) {
+  if (registeredMember) {
     return (
       <section id="join" className="py-20 bg-background">
         <div className="container mx-auto px-4">
@@ -105,18 +108,16 @@ export function JoinSection() {
             animate={{ opacity: 1, scale: 1 }}
             className="max-w-lg mx-auto text-center"
           >
-            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-10 h-10 text-green-600" />
-            </div>
             <h2 className="text-3xl font-bold text-prp-navy mb-4">
               Welcome to the Revolution!
             </h2>
-            <p className="text-lg text-muted-foreground mb-6">
-              Thank you for joining the Political Revolution Party. Together, we will bring the change India needs.
+            <p className="text-lg text-muted-foreground mb-8">
+              Your membership has been confirmed. Here is your official PRP Member Identity Card.
             </p>
-            <Button
-              onClick={() => {
-                setIsSuccess(false)
+            <MemberIdentityCard
+              member={registeredMember}
+              onClose={() => {
+                setRegisteredMember(null)
                 setFormData({
                   full_name: '',
                   email: '',
@@ -126,11 +127,7 @@ export function JoinSection() {
                   reason: '',
                 })
               }}
-              variant="outline"
-              className="border-prp-navy text-prp-navy hover:bg-prp-navy hover:text-prp-white"
-            >
-              Register Another Member
-            </Button>
+            />
           </motion.div>
         </div>
       </section>

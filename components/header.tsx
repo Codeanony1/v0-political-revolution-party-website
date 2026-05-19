@@ -77,8 +77,21 @@ export function Header() {
             ))}
           </nav>
 
-          {/* CTA Button */}
-          <div className="hidden md:block">
+          {/* Admin Link & CTA Button */}
+          <div className="hidden md:flex items-center gap-2">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className={cn(
+                'text-xs font-medium transition-colors',
+                isScrolled
+                  ? 'text-prp-white/60 hover:text-prp-white hover:bg-prp-white/10'
+                  : 'text-prp-navy/60 hover:text-prp-navy hover:bg-prp-navy/10'
+              )}
+            >
+              <Link href="/admin/login">Admin</Link>
+            </Button>
             <Button
               asChild
               className={cn(
@@ -128,6 +141,16 @@ export function Header() {
                   {item.label}
                 </Link>
               ))}
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="mt-2 text-prp-white/60 hover:text-prp-white hover:bg-prp-white/10 justify-start"
+              >
+                <Link href="/admin/login" onClick={() => setIsMobileMenuOpen(false)}>
+                  Admin Login
+                </Link>
+              </Button>
               <Button
                 asChild
                 className="mt-2 bg-prp-gold text-prp-navy hover:bg-prp-gold/90 font-semibold"
