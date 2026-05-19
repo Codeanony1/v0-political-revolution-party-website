@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Loader2, UserPlus } from 'lucide-react'
@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
 
 export default function AdminRegisterPage() {
   const router = useRouter()
@@ -57,47 +56,28 @@ export default function AdminRegisterPage() {
     setIsLoading(true)
 
     try {
-      const supabase = createClient()
-      
-      // Step 1: Sign up with Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
+      // Call the API endpoint to create admin
+      const response = await fetch('/api/admin/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
       })
 
-      if (authError) throw authError
-      if (!authData.user) throw new Error('Registration failed. Please try again.')
+      const data = await response.json()
 
-      console.log('[v0] Auth user created:', authData.user.id)
-
-      // Step 2: Add to admins table
-      const isMainAdmin = formData.email === 'partyprp@zohomail.in'
-      const { error: adminError } = await supabase
-        .from('admins')
-        .insert([{
-          user_id: authData.user.id,
-          email: formData.email,
-          status: isMainAdmin ? 'approved' : 'pending',
-          approved_at: isMainAdmin ? new Date().toISOString() : null,
-          requested_at: new Date().toISOString(),
-        }])
-
-      if (adminError) {
-        // Clean up: sign out if admin insert fails
-        console.log('[v0] Admin insert failed:', adminError)
-        await supabase.auth.signOut()
-        throw adminError
+      if (!response.ok) {
+        throw new Error(data.error || 'Registration failed')
       }
 
-      console.log('[v0] Admin record created successfully')
+      console.log('[v0] Admin created successfully:', data)
 
-      // Step 3: Show success and redirect
-      if (isMainAdmin) {
+      // Show success and redirect
+      if (data.isMainAdmin) {
         toast.success('Main Admin Account Created!', {
-          description: 'Please check your email to verify your account, then login to the dashboard.',
+          description: 'You can now login with your credentials.',
         })
         router.replace('/auth/login')
       } else {
@@ -109,18 +89,16 @@ export default function AdminRegisterPage() {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed. Please try again.'
       
-      // Handle specific Supabase errors
+      // Handle specific errors
       let displayMessage = errorMessage
       if (errorMessage.toLowerCase().includes('rate limit')) {
-        displayMessage = 'Too many registration attempts from this device/IP. Please try again in a few minutes with a different email address. If the problem persists, contact the administrator.'
-      } else if (errorMessage.toLowerCase().includes('already registered')) {
-        displayMessage = 'This email is already registered. Try logging in or use a different email address.'
+        displayMessage = 'Too many registration attempts. Please wait a few minutes and try again.'
+      } else if (errorMessage.toLowerCase().includes('already')) {
+        displayMessage = 'This email is already registered.'
       } else if (errorMessage.toLowerCase().includes('invalid')) {
-        displayMessage = 'Please check your email format and make sure it\'s valid.'
+        displayMessage = 'Please check your email format.'
       } else if (errorMessage.toLowerCase().includes('password')) {
-        displayMessage = 'Password does not meet requirements. Use at least 6 characters.'
-      } else if (errorMessage.toLowerCase().includes('email')) {
-        displayMessage = 'There was an issue with your email. Please check the format and try again.'
+        displayMessage = 'Password must be at least 6 characters.'
       }
       
       console.log('[v0] Registration error:', errorMessage)
