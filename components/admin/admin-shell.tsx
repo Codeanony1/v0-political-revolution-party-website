@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { 
   LayoutDashboard, 
@@ -60,12 +59,10 @@ export function AdminShell({ children }: AdminShellProps) {
           >
             {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
           </Button>
-          <Image
-            src="/images/prp-logo.png"
+          <img
+            src="/prp-logo.jpg"
             alt="PRP Logo"
-            width={32}
-            height={32}
-            className="w-8 h-8"
+            className="w-8 h-8 rounded-full object-cover"
           />
           <span className="font-semibold text-prp-white">Admin</span>
         </div>
@@ -82,12 +79,10 @@ export function AdminShell({ children }: AdminShellProps) {
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="h-16 flex items-center gap-3 px-4 border-b border-prp-white/10">
-            <Image
-              src="/images/prp-logo.png"
+            <img
+              src="/prp-logo.jpg"
               alt="PRP Logo"
-              width={40}
-              height={40}
-              className="w-10 h-10"
+              className="w-10 h-10 rounded-full object-cover"
             />
             <div>
               <span className="font-bold text-prp-white">PRP Admin</span>

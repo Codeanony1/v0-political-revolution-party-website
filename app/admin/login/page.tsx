@@ -2,12 +2,12 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Image from 'next/image'
+import Link from 'next/link'
 import { Loader2, Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 
@@ -68,12 +68,10 @@ export default function AdminLoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <Image
-              src="/images/prp-logo.png"
+            <img
+              src="/prp-logo.jpg"
               alt="PRP Logo"
-              width={64}
-              height={64}
-              className="w-16 h-16"
+              className="w-16 h-16 rounded-full object-cover"
             />
           </div>
           <CardTitle className="text-2xl text-prp-navy">Admin Login</CardTitle>
@@ -124,6 +122,14 @@ export default function AdminLoginPage() {
             </Button>
           </form>
         </CardContent>
+        <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
+          <p>
+            Don&apos;t have an admin account?{' '}
+            <Link href="/admin/register" className="text-prp-navy hover:underline font-medium">
+              Register here
+            </Link>
+          </p>
+        </CardFooter>
       </Card>
     </div>
   )

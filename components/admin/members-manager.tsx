@@ -24,8 +24,9 @@ export function MembersManager({ members }: MembersManagerProps) {
   )
 
   const exportToCSV = () => {
-    const headers = ['Name', 'Email', 'Phone', 'State', 'Occupation', 'Reason', 'Joined Date']
+    const headers = ['Member ID', 'Name', 'Email', 'Phone', 'State', 'Occupation', 'Reason', 'Joined Date']
     const rows = members.map((m) => [
+      m.member_id,
       m.full_name,
       m.email,
       m.phone || '',
@@ -80,6 +81,7 @@ export function MembersManager({ members }: MembersManagerProps) {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Member ID</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead className="hidden md:table-cell">State</TableHead>
@@ -90,6 +92,11 @@ export function MembersManager({ members }: MembersManagerProps) {
               <TableBody>
                 {filteredMembers.map((member) => (
                   <TableRow key={member.id}>
+                    <TableCell>
+                      <span className="font-mono text-sm text-prp-navy font-medium">
+                        {member.member_id}
+                      </span>
+                    </TableCell>
                     <TableCell>
                       <div>
                         <p className="font-medium">{member.full_name}</p>
@@ -112,7 +119,7 @@ export function MembersManager({ members }: MembersManagerProps) {
                 ))}
                 {filteredMembers.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       No members found
                     </TableCell>
                   </TableRow>
