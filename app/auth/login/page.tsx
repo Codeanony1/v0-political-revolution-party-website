@@ -14,44 +14,8 @@ import { createClient } from '@/lib/supabase/client'
 export default function AdminLoginPage() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
-  const [isChecking, setIsChecking] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-
-  // Check if user is already logged in on page load
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const supabase = createClient()
-        const { data: { user } } = await supabase.auth.getUser()
-        
-        if (user) {
-          // User is already authenticated, check admin status
-          const { data: adminData } = await supabase
-            .from('admins')
-            .select('id, status')
-            .eq('user_id', user.id)
-            .single()
-
-          if (adminData && adminData.status === 'approved') {
-            // Already logged in and approved, redirect to dashboard
-            router.push('/admin')
-            return
-          } else if (adminData && adminData.status === 'pending') {
-            // Already logged in but pending, redirect to pending page
-            router.push('/admin/pending')
-            return
-          }
-        }
-      } catch (error) {
-        console.error('[v0] Auth check error:', error)
-      } finally {
-        setIsChecking(false)
-      }
-    }
-
-    checkAuth()
-  }, [router])
 
   const handleLogin = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
@@ -69,36 +33,32 @@ export default function AdminLoginPage() {
     try {
       const supabase = createClient()
       
-      // Parallel check: Fetch auth and admin status simultaneously
-      const [authResponse, adminResponse] = await Promise.all([
-        supabase.auth.signInWithPassword({
-          email,
-          password,
-        }),
-        supabase
-          .from('admins')
-          .select('id, status, email, user_id')
-          .eq('email', email)
-          .single()
-          .then(result => result)
-          .catch(err => ({ data: null, error: err }))
-      ])
-
-      const { data: authData, error: authError } = authResponse
-      const { data: adminData, error: adminError } = adminResponse
+      // Step 1: Authenticate the user
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
 
       if (authError) throw authError
+      if (!authData?.user) throw new Error('Login failed')
+
+      // Step 2: Verify admin status (after successful auth)
+      const { data: adminData, error: adminError } = await supabase
+        .from('admins')
+        .select('id, status')
+        .eq('user_id', authData.user.id)
+        .single()
+
       if (adminError || !adminData) {
-        if (authData?.user) {
-          await supabase.auth.signOut()
-        }
+        // Not an admin, sign out
+        await supabase.auth.signOut()
         toast.error('Access denied', {
           description: 'You are not authorized to access the admin dashboard.',
         })
         return
       }
 
-      // Check approval status
+      // Step 3: Check approval status
       if (adminData.status === 'pending') {
         await supabase.auth.signOut()
         toast.error('Account pending approval', {
@@ -115,12 +75,13 @@ export default function AdminLoginPage() {
         return
       }
 
+      // Success - user is approved admin
       toast.success('Welcome back!', {
         description: 'Redirecting to dashboard...',
       })
       
-      router.push('/admin')
-      router.refresh()
+      // Use replace to avoid back button going to login
+      router.replace('/admin')
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Please check your credentials.'
       toast.error('Login failed', {
@@ -133,15 +94,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
-      {isChecking ? (
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-12 text-center">
-            <Loader2 className="h-8 w-8 animate-spin mx-auto text-prp-navy" />
-            <p className="mt-4 text-muted-foreground">Checking authentication...</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <img
@@ -201,13 +154,12 @@ export default function AdminLoginPage() {
         <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
           <p>
             Don&apos;t have an admin account?{' '}
-            <Link href="/admin/register" className="text-prp-navy hover:underline font-medium">
+            <Link href="/auth/register" className="text-prp-red hover:underline font-medium">
               Register here
             </Link>
           </p>
         </CardFooter>
       </Card>
-      )}
     </div>
   )
 }

@@ -14,47 +14,11 @@ import { createClient } from '@/lib/supabase/client'
 export default function AdminRegisterPage() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
-  const [isChecking, setIsChecking] = useState(true)
   const [formData, setFormData] = useState({
     email: '',
     password: '',
     confirmPassword: '',
   })
-
-  // Check if user is already logged in on page load
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const supabase = createClient()
-        const { data: { user } } = await supabase.auth.getUser()
-        
-        if (user) {
-          // User is already authenticated, check admin status
-          const { data: adminData } = await supabase
-            .from('admins')
-            .select('id, status')
-            .eq('user_id', user.id)
-            .single()
-
-          if (adminData && adminData.status === 'approved') {
-            // Already logged in and approved, redirect to dashboard
-            router.push('/admin')
-            return
-          } else if (adminData && adminData.status === 'pending') {
-            // Already logged in but pending, redirect to pending page
-            router.push('/admin/pending')
-            return
-          }
-        }
-      } catch (error) {
-        console.error('[v0] Auth check error:', error)
-      } finally {
-        setIsChecking(false)
-      }
-    }
-
-    checkAuth()
-  }, [router])
 
   const handleRegister = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
@@ -86,7 +50,7 @@ export default function AdminRegisterPage() {
     try {
       const supabase = createClient()
       
-      // Sign up with Supabase Auth
+      // Step 1: Sign up with Supabase Auth
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
@@ -95,15 +59,10 @@ export default function AdminRegisterPage() {
         },
       })
 
-      if (authError) {
-        throw authError
-      }
+      if (authError) throw authError
+      if (!authData.user) throw new Error('Registration failed. Please try again.')
 
-      if (!authData.user) {
-        throw new Error('Registration failed. Please try again.')
-      }
-
-      // Add to admins table with approval status (no delay needed)
+      // Step 2: Add to admins table
       const isMainAdmin = formData.email === 'partyprp@zohomail.in'
       const { error: adminError } = await supabase
         .from('admins')
@@ -116,22 +75,22 @@ export default function AdminRegisterPage() {
         }])
 
       if (adminError) {
-        // If admin insert fails, clean up by signing out
+        // Clean up: sign out if admin insert fails
         await supabase.auth.signOut()
         throw adminError
       }
 
+      // Step 3: Show success and redirect
       if (isMainAdmin) {
         toast.success('Main Admin Account Created!', {
           description: 'Please check your email to verify your account, then login to the dashboard.',
         })
-        // Use a timeout to ensure the toast is visible before redirect
-        setTimeout(() => router.push('/admin/login'), 500)
+        router.replace('/admin/login')
       } else {
         toast.success('Registration Submitted for Approval', {
           description: 'Your admin account is pending approval from the main administrator.',
         })
-        setTimeout(() => router.push('/admin/pending'), 500)
+        router.replace('/admin/pending')
       }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed. Please try again.'
@@ -145,15 +104,7 @@ export default function AdminRegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
-      {isChecking ? (
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-12 text-center">
-            <Loader2 className="h-8 w-8 animate-spin mx-auto text-prp-red" />
-            <p className="mt-4 text-muted-foreground">Checking authentication...</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <img
@@ -225,13 +176,12 @@ export default function AdminRegisterPage() {
         <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
           <p>
             Already have an admin account?{' '}
-            <Link href="/admin/login" className="text-prp-navy hover:underline font-medium">
+            <Link href="/auth/login" className="text-prp-navy hover:underline font-medium">
               Sign in here
             </Link>
           </p>
         </CardFooter>
       </Card>
-      )}
     </div>
   )
 }

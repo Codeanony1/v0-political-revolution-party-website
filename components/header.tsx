@@ -33,7 +33,7 @@ export function Header() {
 
   // Prefetch admin login page on component mount
   useEffect(() => {
-    router.prefetch('/admin/login')
+    router.prefetch('/auth/login')
   }, [router])
 
   return (
@@ -87,9 +87,9 @@ export function Header() {
           {/* Admin Link & CTA Button */}
           <div className="hidden md:flex items-center gap-2">
             <Button
-              asChild
               variant="ghost"
               size="sm"
+              onClick={() => router.push('/auth/login')}
               className={cn(
                 'text-xs font-medium transition-colors',
                 isScrolled
@@ -97,7 +97,7 @@ export function Header() {
                   : 'text-prp-navy/60 hover:text-prp-navy hover:bg-prp-navy/10'
               )}
             >
-              <Link href="/admin/login">Admin</Link>
+              Admin
             </Button>
             <Button
               asChild
@@ -149,14 +149,15 @@ export function Header() {
                 </Link>
               ))}
               <Button
-                asChild
                 variant="ghost"
                 size="sm"
+                onClick={() => {
+                  setIsMobileMenuOpen(false)
+                  router.push('/auth/login')
+                }}
                 className="mt-2 text-prp-white/60 hover:text-prp-white hover:bg-prp-white/10 justify-start"
               >
-                <Link href="/admin/login" onClick={() => setIsMobileMenuOpen(false)}>
-                  Admin Login
-                </Link>
+                Admin Login
               </Button>
               <Button
                 asChild

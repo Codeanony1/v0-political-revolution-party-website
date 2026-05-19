@@ -9,7 +9,7 @@ export default async function AdminPage() {
   const { data: { user } } = await supabase.auth.getUser()
   
   if (!user) {
-    redirect('/admin/login')
+    redirect('/auth/login')
   }
 
   // Check if user is an approved admin
@@ -20,15 +20,15 @@ export default async function AdminPage() {
     .single()
 
   if (!adminData) {
-    redirect('/admin/login')
+    redirect('/auth/login')
   }
 
   if (adminData.status === 'pending') {
-    redirect('/admin/pending')
+    redirect('/auth/pending')
   }
 
   if (adminData.status === 'rejected') {
-    redirect('/admin/login')
+    redirect('/auth/login')
   }
 
   // Check if user is the main admin
