@@ -31,6 +31,15 @@ export default function AdminRegisterPage() {
       return
     }
     
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(formData.email)) {
+      toast.error('Invalid email', {
+        description: 'Please enter a valid email address.',
+      })
+      return
+    }
+    
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match', {
         description: 'Please make sure your passwords match.',
@@ -62,6 +71,8 @@ export default function AdminRegisterPage() {
       if (authError) throw authError
       if (!authData.user) throw new Error('Registration failed. Please try again.')
 
+      console.log('[v0] Auth user created:', authData.user.id)
+
       // Step 2: Add to admins table
       const isMainAdmin = formData.email === 'partyprp@zohomail.in'
       const { error: adminError } = await supabase
@@ -76,26 +87,45 @@ export default function AdminRegisterPage() {
 
       if (adminError) {
         // Clean up: sign out if admin insert fails
+        console.log('[v0] Admin insert failed:', adminError)
         await supabase.auth.signOut()
         throw adminError
       }
+
+      console.log('[v0] Admin record created successfully')
 
       // Step 3: Show success and redirect
       if (isMainAdmin) {
         toast.success('Main Admin Account Created!', {
           description: 'Please check your email to verify your account, then login to the dashboard.',
         })
-        router.replace('/admin/login')
+        router.replace('/auth/login')
       } else {
         toast.success('Registration Submitted for Approval', {
           description: 'Your admin account is pending approval from the main administrator.',
         })
-        router.replace('/admin/pending')
+        router.replace('/auth/pending')
       }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed. Please try again.'
+      
+      // Handle specific Supabase errors
+      let displayMessage = errorMessage
+      if (errorMessage.toLowerCase().includes('rate limit')) {
+        displayMessage = 'Too many registration attempts from this device/IP. Please try again in a few minutes with a different email address. If the problem persists, contact the administrator.'
+      } else if (errorMessage.toLowerCase().includes('already registered')) {
+        displayMessage = 'This email is already registered. Try logging in or use a different email address.'
+      } else if (errorMessage.toLowerCase().includes('invalid')) {
+        displayMessage = 'Please check your email format and make sure it\'s valid.'
+      } else if (errorMessage.toLowerCase().includes('password')) {
+        displayMessage = 'Password does not meet requirements. Use at least 6 characters.'
+      } else if (errorMessage.toLowerCase().includes('email')) {
+        displayMessage = 'There was an issue with your email. Please check the format and try again.'
+      }
+      
+      console.log('[v0] Registration error:', errorMessage)
       toast.error('Registration failed', {
-        description: errorMessage,
+        description: displayMessage,
       })
     } finally {
       setIsLoading(false)
