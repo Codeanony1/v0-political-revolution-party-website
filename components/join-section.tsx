@@ -42,9 +42,10 @@ export function JoinSection() {
       const supabase = createClient()
       
       // Insert member
-      const { error: memberError } = await supabase
+      const { data: insertedData, error: memberError } = await supabase
         .from('members')
         .insert([formData])
+        .select()
 
       if (memberError) {
         if (memberError.code === '23505') {
@@ -54,6 +55,16 @@ export function JoinSection() {
           setIsSubmitting(false)
           return
         }
+        
+        // Check if table doesn't exist (404 or PGRST116)
+        if (memberError.code === 'PGRST116' || memberError.message?.includes('does not exist')) {
+          toast.error('Database not configured', {
+            description: 'The members table has not been set up yet. Please contact the administrator.',
+          })
+          setIsSubmitting(false)
+          return
+        }
+        
         throw memberError
       }
 
