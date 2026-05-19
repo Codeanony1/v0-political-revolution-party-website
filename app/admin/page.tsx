@@ -19,7 +19,15 @@ export default async function AdminPage() {
     .eq('user_id', user.id)
     .single()
 
-  if (!adminData || adminData.status !== 'approved') {
+  if (!adminData) {
+    redirect('/admin/login')
+  }
+
+  if (adminData.status === 'pending') {
+    redirect('/admin/pending')
+  }
+
+  if (adminData.status === 'rejected') {
     redirect('/admin/login')
   }
 

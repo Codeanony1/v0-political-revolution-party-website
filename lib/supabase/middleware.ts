@@ -49,20 +49,27 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // If user is logged in and trying to access admin login, redirect to admin dashboard
+  // If user is logged in and trying to access admin login, check their approval status
   if (request.nextUrl.pathname === '/admin/login' && user) {
-    // Check if user is an admin
+    // Check if user is an admin and their approval status
     const { data: adminData } = await supabase
       .from('admins')
-      .select('id')
+      .select('id, status')
       .eq('user_id', user.id)
       .single()
     
-    if (adminData) {
+    if (adminData && adminData.status === 'approved') {
       const url = request.nextUrl.clone()
       url.pathname = '/admin'
       return NextResponse.redirect(url)
     }
+    // If pending or rejected, allow them to stay on login page or redirect to pending page
+    if (adminData && adminData.status === 'pending') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/admin/pending'
+      return NextResponse.redirect(url)
+    }
+    // If not an admin at all, let them see the login page
   }
 
   return supabaseResponse
