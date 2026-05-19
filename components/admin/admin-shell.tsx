@@ -27,6 +27,7 @@ const navItems = [
   { href: '/admin/members', label: 'Members', icon: Users },
   { href: '/admin/submissions', label: 'Submissions', icon: MessageSquare },
   { href: '/admin/messages', label: 'Messages', icon: Mail },
+  { href: '/admin/approvals', label: 'Admin Approvals', icon: Users },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ]
 

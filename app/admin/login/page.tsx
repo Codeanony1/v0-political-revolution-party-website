@@ -31,10 +31,10 @@ export default function AdminLoginPage() {
 
       if (authError) throw authError
 
-      // Check if user is an admin
+      // Check if user is an admin and their approval status
       const { data: adminData, error: adminError } = await supabase
         .from('admins')
-        .select('id')
+        .select('id, status, email')
         .eq('user_id', authData.user.id)
         .single()
 
@@ -42,6 +42,25 @@ export default function AdminLoginPage() {
         await supabase.auth.signOut()
         toast.error('Access denied', {
           description: 'You are not authorized to access the admin dashboard.',
+        })
+        setIsLoading(false)
+        return
+      }
+
+      // Check approval status
+      if (adminData.status === 'pending') {
+        await supabase.auth.signOut()
+        toast.error('Account pending approval', {
+          description: 'Your admin account is awaiting approval from the main administrator.',
+        })
+        setIsLoading(false)
+        return
+      }
+
+      if (adminData.status === 'rejected') {
+        await supabase.auth.signOut()
+        toast.error('Account rejected', {
+          description: 'Your admin account registration was rejected.',
         })
         setIsLoading(false)
         return

@@ -11,10 +11,12 @@ interface AdminDashboardProps {
     members: number
     pendingSubmissions: number
     messages: number
+    pendingAdmins?: number
   }
+  isMainAdmin?: boolean
 }
 
-export function AdminDashboard({ stats }: AdminDashboardProps) {
+export function AdminDashboard({ stats, isMainAdmin }: AdminDashboardProps) {
   const statCards = [
     {
       title: 'Total Agendas',
@@ -104,6 +106,14 @@ export function AdminDashboard({ stats }: AdminDashboardProps) {
                 Review Pending Submissions ({stats.pendingSubmissions})
               </Button>
             </Link>
+            {isMainAdmin && (
+              <Link href="/admin/approvals">
+                <Button variant="outline" className="w-full justify-start">
+                  <Users className="mr-2 w-4 h-4" />
+                  Approve Admins ({stats.pendingAdmins || 0})
+                </Button>
+              </Link>
+            )}
             <Link href="/admin/settings">
               <Button variant="outline" className="w-full justify-start">
                 <TrendingUp className="mr-2 w-4 h-4" />

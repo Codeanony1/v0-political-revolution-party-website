@@ -60,12 +60,16 @@ export default function AdminRegisterPage() {
         throw new Error('Registration failed. Please try again.')
       }
 
-      // Add to admins table
+      // Add to admins table with approval status
+      const isMainAdmin = formData.email === 'partyprp@zohomail.in'
       const { error: adminError } = await supabase
         .from('admins')
         .insert([{
           user_id: authData.user.id,
           email: formData.email,
+          status: isMainAdmin ? 'approved' : 'pending',
+          approved_at: isMainAdmin ? new Date().toISOString() : null,
+          requested_at: new Date().toISOString(),
         }])
 
       if (adminError) {
@@ -74,11 +78,17 @@ export default function AdminRegisterPage() {
         throw adminError
       }
 
-      toast.success('Registration successful!', {
-        description: 'Please check your email to verify your account, then login.',
-      })
-      
-      router.push('/admin/login')
+      if (isMainAdmin) {
+        toast.success('Main Admin Account Created!', {
+          description: 'Please check your email to verify your account, then login to the dashboard.',
+        })
+        router.push('/admin/login')
+      } else {
+        toast.success('Registration Submitted for Approval', {
+          description: 'Your admin account is pending approval from the main administrator.',
+        })
+        router.push('/admin/pending')
+      }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed. Please try again.'
       toast.error('Registration failed', {
@@ -102,7 +112,7 @@ export default function AdminRegisterPage() {
           </div>
           <CardTitle className="text-2xl text-prp-navy">Admin Registration</CardTitle>
           <CardDescription>
-            Create an admin account for PRP dashboard access
+            Create an admin account. New admins require approval from the main administrator.
           </CardDescription>
         </CardHeader>
         <CardContent>
