@@ -64,7 +64,7 @@ export default function AdminRegisterPage() {
         email: formData.email,
         password: formData.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
         },
       })
 
@@ -74,20 +74,23 @@ export default function AdminRegisterPage() {
       // Check if main admin
       const isMainAdmin = formData.email === 'partyprp@zohomail.in'
 
-      // Update admin record with the real user_id (or create if not exists)
+      // Insert admin record 
       const { error: adminError } = await supabase
         .from('admins')
-        .upsert({
+        .insert({
           user_id: authData.user.id,
           email: formData.email,
           status: isMainAdmin ? 'approved' : 'pending',
           approved_at: isMainAdmin ? new Date().toISOString() : null,
           requested_at: new Date().toISOString(),
-        }, { onConflict: 'email' })
+        })
 
       if (adminError) {
-        await supabase.auth.signOut()
-        throw adminError
+        // If duplicate, that's okay - user already exists
+        if (!adminError.message?.includes('duplicate')) {
+          await supabase.auth.signOut()
+          throw adminError
+        }
       }
 
       // Show success and redirect
@@ -105,12 +108,16 @@ export default function AdminRegisterPage() {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Registration failed. Please try again.'
       
-      // Handle specific errors
+      // Handle specific Supabase errors with user-friendly messages
       let displayMessage = errorMessage
       if (errorMessage.toLowerCase().includes('rate limit')) {
-        displayMessage = 'Too many attempts. Please wait a few minutes.'
-      } else if (errorMessage.toLowerCase().includes('already registered')) {
-        displayMessage = 'This email is already registered. Try logging in.'
+        displayMessage = 'Too many attempts. Please wait a few minutes and try again.'
+      } else if (errorMessage.toLowerCase().includes('already registered') || errorMessage.toLowerCase().includes('user already registered')) {
+        displayMessage = 'This email is already registered. Try logging in instead.'
+      } else if (errorMessage.toLowerCase().includes('invalid email')) {
+        displayMessage = 'Please enter a valid email address.'
+      } else if (errorMessage.toLowerCase().includes('weak password')) {
+        displayMessage = 'Password is too weak. Please use a stronger password.'
       }
       
       toast.error('Registration failed', {
