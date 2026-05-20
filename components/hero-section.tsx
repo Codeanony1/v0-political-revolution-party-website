@@ -15,15 +15,19 @@ export function HeroSection() {
   useEffect(() => {
     // Fetch the actual member count
     const fetchMemberCount = async () => {
-      const supabase = createClient()
-      const { data } = await supabase
-        .from('site_settings')
-        .select('value')
-        .eq('key', 'member_count')
-        .single()
-      
-      if (data) {
-        setMemberCount(parseInt(data.value, 10))
+      try {
+        const supabase = createClient()
+        const { data } = await supabase
+          .from('site_settings')
+          .select('value')
+          .eq('key', 'member_count')
+          .single()
+        
+        if (data) {
+          setMemberCount(parseInt(data.value, 10))
+        }
+      } catch {
+        // Silently fail - use default count
       }
     }
     fetchMemberCount()
