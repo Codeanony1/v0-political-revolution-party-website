@@ -57,9 +57,11 @@ export default function AdminRegisterPage() {
     setIsLoading(true)
 
     try {
+      console.log('[v0] Starting registration...')
       const supabase = createClient()
       
       // Sign up with Supabase Auth
+      console.log('[v0] Calling signUp for:', formData.email)
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
@@ -68,6 +70,8 @@ export default function AdminRegisterPage() {
         },
       })
 
+      console.log('[v0] SignUp result - user:', authData?.user?.id, 'error:', authError?.message)
+
       if (authError) throw authError
       if (!authData.user) throw new Error('Registration failed. Please try again.')
 
@@ -75,6 +79,7 @@ export default function AdminRegisterPage() {
       const isMainAdmin = formData.email === 'partyprp@zohomail.in'
 
       // Insert admin record 
+      console.log('[v0] Inserting admin record for user:', authData.user.id)
       const { error: adminError } = await supabase
         .from('admins')
         .insert({
@@ -84,6 +89,8 @@ export default function AdminRegisterPage() {
           approved_at: isMainAdmin ? new Date().toISOString() : null,
           requested_at: new Date().toISOString(),
         })
+
+      console.log('[v0] Admin insert result - error:', adminError?.message)
 
       if (adminError) {
         // If duplicate, that's okay - user already exists
